@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <title>Warung Nasi Padang</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f4f9; padding: 20px; margin: 0; }
+        .container { max-width: 900px; margin: 0 auto; }
+        h2, h3 { color: #d35400; text-align: center; }
+        
+        /* Desain Kartu Menu */
+        #menu-list { display: flex; flex-wrap: wrap; gap: 15px; padding: 0; list-style: none; justify-content: center; }
+        #menu-list li { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); width: 220px; text-align: center; border-bottom: 4px solid #d35400; transition: 0.3s; }
+        #menu-list li:hover { transform: translateY(-5px); }
+        #menu-list li b { display: block; font-size: 18px; color: #333; margin-bottom: 10px; }
+        
+        /* Desain Form Pesanan */
+        form { background: white; padding: 25px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); max-width: 500px; margin: 30px auto; }
+        label { display: block; margin-top: 10px; font-weight: bold; color: #444; }
+        input, select { margin-top: 8px; margin-bottom: 15px; padding: 10px; width: 100%; box-sizing: border-box; border: 1px solid #ccc; border-radius: 5px; font-size: 15px; }
+        button { background: #d35400; color: white; border: none; padding: 12px; width: 100%; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 16px; transition: 0.3s; }
+        button:hover { background: #e67e22; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>🍽️ Daftar Menu Nasi Padang</h2>
+        <ul id="menu-list"></ul>
+
+        <hr style="border: 1px solid #ddd; margin: 40px 0;">
+
+        <h3>📝 Buat Pesanan Nasi Padang</h3>
+        <form id="form-pesan">
+            <label for="nama">Nama Pelanggan:</label>
+            <input type="text" id="nama" placeholder="Masukkan nama..." required>
+            
+            <label for="tipe">Tipe Pesanan:</label>
+            <select id="tipe">
+                <option value="Bungkus">Bungkus</option>
+                <option value="Makan di tempat">Makan di Tempat</option>
+            </select>
+            
+            <label for="menu_id">Pilih Lauk:</label>
+            <select id="menu_id" required>
+                <option value="">-- Sedang memuat lauk... --</option>
+            </select>
+            
+            <label for="jumlah">Jumlah Porsi:</label>
+            <input type="number" id="jumlah" placeholder="Contoh: 2" min="1" required>
+            
+            <br><br>
+            <button type="submit">Pesan Sekarang!</button>
+        </form>
+    </div>
+
+    <script>
+        fetch('http://127.0.0.1:8000/api/menus')
+            .then(response => response.json())
+            .then(data => {
+                let htmlList = '';
+                let htmlDropdown = '<option value="">-- Pilih Lauk --</option>';
+                
+                data.data.forEach(menu => {
+                    htmlList += `<li><b>[ID: ${menu.id}] ${menu.nama_menu}</b> - Rp${menu.harga}</li>`;
+                    htmlDropdown += `<option value="${menu.id}">${menu.nama_menu} - Rp${menu.harga}</option>`;
+                });
+                
+                document.getElementById('menu-list').innerHTML = htmlList;
+                document.getElementById('menu_id').innerHTML = htmlDropdown;
+            })
+            .catch(error => console.error('Error:', error));
+
+        document.getElementById('form-pesan').addEventListener('submit', function(e) {
+            e.preventDefault(); 
+
+            const dataPesanan = {
+                nama_pelanggan: document.getElementById('nama').value,
+                tipe_pesanan: document.getElementById('tipe').value,
+                items: [
+                    {
+                        menu_id: document.getElementById('menu_id').value,
+                        jumlah: document.getElementById('jumlah').value
+                    }
+                ]
+            };
+
+            fetch('http://127.0.0.1:8000/api/orders', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(dataPesanan)
+            })
+            .then(response => response.json())
+            .then(data => {
+                alert(data.pesan);
+                document.getElementById('form-pesan').reset(); 
+            })
+            .catch(error => console.error('Error:', error));
+        });
+    </script>
+</body>
+</html>

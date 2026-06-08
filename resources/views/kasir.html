@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <title>Kasir - Nasi Padang</title>
+    <style>
+        body { font-family: sans-serif; background-color: #f0f8ff; padding: 20px; }
+        h2 { color: #333; }
+        .card { background: white; padding: 15px; margin-bottom: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); max-width: 600px; }
+        .status { font-weight: bold; color: #ff7e00; text-transform: capitalize; }
+        table { width: 100%; margin-top: 10px; border-collapse: collapse; }
+        th, td { text-align: left; padding: 8px; border-bottom: 1px solid #ddd; }
+        .btn { color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; margin-top: 10px; margin-right: 5px; font-weight: bold;}
+        .btn-selesai { background: #28a745; }
+        .btn-edit { background: #007bff; }
+        .btn-hapus { background: #dc3545; }
+        .btn:hover { opacity: 0.8; }
+    </style>
+</head>
+<body>
+    <h2>Daftar Pesanan Masuk (Kasir)</h2>
+    <div id="daftar-pesanan">Memuat pesanan...</div>
+
+    <script>
+        function loadPesanan() {
+            fetch('http://127.0.0.1:8000/api/orders')
+                .then(response => response.json())
+                .then(data => {
+                    let html = '';
+                    data.data.forEach(order => {
+                        html += `
+                        <div class="card">
+                            <h3>Pesanan #${order.id} - ${order.nama_pelanggan} (${order.tipe_pesanan})</h3>
+                            <p>Status: <span class="status">${order.status_pesanan}</span></p>
+                            <table>
+                                <tr><th>Lauk</th><th>Porsi</th><th>Subtotal</th></tr>`;
+                        
+                        order.order_items.forEach(item => {
+                            html += `<tr><td>${item.menu.nama_menu}</td><td>${item.jumlah}</td><td>Rp${item.subtotal}</td></tr>`;
+                        });
+
+                        html += `</table>
+                            <h4 style="text-align:right;">Total: Rp${order.total_harga}</h4>`;
+                        
+                        if(order.status_pesanan !== 'selesai') {
+                            html += `<button class="btn btn-selesai" onclick="updateStatus(${order.id}, 'selesai')">Selesai</button>`;
+                            html += `<button class="btn btn-edit" onclick="editPesanan(${order.id}, '${order.nama_pelanggan}', '${order.tipe_pesanan}')">Edit</button>`;
+                        }
+                        
+                        // Tombol hapus ditaruh di sini biar selalu muncul
+                        html += `<button class="btn btn-hapus" onclick="hapusPesanan(${order.id})">Hapus</button>`;
+                        
+                        html += `</div>`;
+                        
+                    });
+                    document.getElementById('daftar-pesanan').innerHTML = html;
+                })
+                .catch(error => console.error('Error:', error));
+        }
+
+        function updateStatus(id, statusBaru) {
+            fetch(`http://127.0.0.1:8000/api/orders/${id}/status`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status_pesanan: statusBaru })
+            })
+            .then(res => res.json())
+            .then(() => loadPesanan());
+        }
+
+        function editPesanan(id, namaLama, tipeLama) {
+            let namaBaru = prompt("Ubah Nama:", namaLama);
+            let tipeBaru = prompt("Ubah Tipe (Bungkus/Makan di tempat):", tipeLama);
+            let menuBaru = prompt("Masukkan ID Lauk Baru (misal 1/2/3):");
+            let jumlahBaru = prompt("Masukkan Jumlah Porsi:");
+            
+            if(namaBaru && tipeBaru && menuBaru && jumlahBaru) {
+                fetch(`http://127.0.0.1:8000/api/orders/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        nama_pelanggan: namaBaru, 
+                        tipe_pesanan: tipeBaru,
+                        menu_id: menuBaru,
+                        jumlah: jumlahBaru
+                    })
+                })
+                .then(res => res.json())
+                .then(() => loadPesanan());
+            }
+        }
+
+        function hapusPesanan(id) {
+            if(confirm('Yakin ingin menghapus pesanan ini?')) {
+                fetch(`http://127.0.0.1:8000/api/orders/${id}`, { method: 'DELETE' })
+                .then(res => res.json())
+                .then(() => loadPesanan());
+            }
+        }
+
+        loadPesanan();
+        setInterval(loadPesanan, 5000); 
+    </script>
+</body>
+</html>
